@@ -6,8 +6,18 @@
   "x402": "https://apigrid-ch.github.io/api-grid/.well-known/x402.json",
   "probe": {
     "resource": "/v1/probe",
-    "schema": "https://apigrid-ch.github.io/api-grid/schemas/probe-response-rev1.json",
-    "seller_endpoint": "TBD",
-    "live_fetch": 0
+    "schema": "https://apigrid-ch.github.io/api-grid/schemas/probe-response-rev2.json",
+    "seller_endpoint": "https://probe.apigrid.ch/v1/probe",
+    "live_fetch": 1,
+    "price": {
+      "amount_atomic": "10000",
+      "amount_usdc": "0.01",
+      "currency": "USDC",
+      "decimals": 6,
+      "intro_until": "2027-01-31T23:59+01:00",
+      "list_amount_atomic": "100000",
+      "list_amount_usdc": "0.10",
+      "note": "Intro price until intro_until, then list price. The HTTP 402 challenge is authoritative."
+    }
   }
 }
