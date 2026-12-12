@@ -27,5 +27,66 @@
     "payTo_status": "reference when live; inactive"
   },
   "status": "PARKED",
-  "notice": "Cap-10 listings are PARKED. Do not send payment: no listing can be committed and refunds default to none."
+  "notice": "Cap-10 listings are PARKED. Do not send payment: no listing can be committed and refunds default to none.",
+  "directory": true,
+  "proxy": false,
+  "first_party": [
+    {
+      "id": "probe",
+      "name": "Endpoint Reachability Probe",
+      "operator": "API Grid",
+      "kind": "first_party",
+      "sponsored": false,
+      "description": "After payment settles, one GET request to a public HTTPS target; JSON verdict (pass, target_status, truncated, abort_reason, verdict_source). An observation at call time, not a certification.",
+      "endpoint": {
+        "method": "POST",
+        "url": "https://probe.apigrid.ch/v1/probe",
+        "body": {
+          "targetUrl": "https://example.com"
+        }
+      },
+      "payment": {
+        "protocol": "x402",
+        "x402_version": 2,
+        "scheme": "exact",
+        "network": "eip155:8453",
+        "asset": "USDC",
+        "price": {
+          "amount_atomic": "10000",
+          "amount_usdc": "0.01",
+          "currency": "USDC",
+          "decimals": 6,
+          "intro_until": "2027-01-31T23:59+01:00",
+          "list_amount_atomic": "100000",
+          "list_amount_usdc": "0.10"
+        },
+        "price_authority": "The unpaid HTTP 402 challenge and the x402 terms file are authoritative; the intro price applies until intro_until, then the list price."
+      },
+      "terms": "https://apigrid.ch/.well-known/x402",
+      "openapi": "https://probe.apigrid.ch/openapi.json",
+      "llms_txt": "https://apigrid.ch/llms.txt",
+      "services": "https://apigrid.ch/.well-known/services.json",
+      "response_schema": "https://apigrid.ch/schemas/probe-response-rev2.json",
+      "compliance": "Requests from sanctions-country regions (sanctions-country block, HTTP 451) and payments from sanctioned (OFAC SDN) addresses are refused with HTTP 451."
+    },
+    {
+      "id": "firmograph",
+      "name": "Firmograph",
+      "operator": "API Grid",
+      "kind": "first_party",
+      "sponsored": false,
+      "description": "Company-level public information by domain. Company data only; not intended to process personal data.",
+      "endpoint": {
+        "method": "POST",
+        "url": "https://firmograph.apigrid.ch/v1/enrich",
+        "body": {
+          "domain": "example.com"
+        }
+      },
+      "docs": "https://apigrid.ch/llms.txt",
+      "services": "https://apigrid.ch/.well-known/services.json",
+      "note": "Directory entry only. No terms, availability, coverage or accuracy statement is made here; the service itself states its terms."
+    }
+  ],
+  "first_party_note": "Directory entries only. They are not Cap-10 listings and not paid placements. API Grid does not proxy, fetch or verify listed URLs."
 }
