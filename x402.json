@@ -2,17 +2,17 @@
   "x402Version": 2,
   "version": 2,
   "name": "API Grid",
-  "description": "HTTPS URL \u2192 compliance JSON. Option A Endpoint Compliance Probe (NOT-LIVE: seller_endpoint TBD; do not pay. Terms when live: 0.10 USDC Base).",
-  "commercial_claim": "NOT-LIVE",
-  "seller_endpoint": "TBD",
-  "seller_endpoint_note": "seller_endpoint is TBD. Prior Worker host decommissioned. No live seller URL is claimed. LIVE_FETCH=0. Cap-10 PARKED honor-only.",
+  "description": "Endpoint Reachability Probe. POST /v1/probe: after payment settles, one GET to an HTTPS target; JSON verdict with pass, target_status, truncated, abort_reason, verdict_source, resource, network, asset, payTo, amount, settle {txHash, mode}.",
+  "seller_endpoint": "https://probe.apigrid.ch/v1/probe",
+  "seller_endpoint_note": "Live seller endpoint of the Probe. The unpaid HTTP 402 challenge is authoritative for price and terms.",
   "discovery": {
     "well_known": "https://apigrid-ch.github.io/api-grid/.well-known/x402.json",
-    "schema_rev1": "https://apigrid-ch.github.io/api-grid/schemas/probe-response-rev1.json",
+    "schema_rev2": "https://apigrid-ch.github.io/api-grid/schemas/probe-response-rev2.json",
     "pages_base": "https://apigrid-ch.github.io/api-grid",
     "agent_json": "https://apigrid-ch.github.io/api-grid/agent.json",
     "catalog_json": "https://apigrid-ch.github.io/api-grid/catalog.json",
     "catalog_note": "Cap-10 catalog remains PARKED honor-only; not sold via this probe discovery.",
+    "landing_terms": "https://apigrid.ch/.well-known/x402",
     "well_known_note": "Canonical discovery URL uses .json extension. Extensionless /.well-known/x402 mirrors this file byte-for-byte."
   },
   "accepted_networks": [
@@ -30,51 +30,117 @@
       "resource": "/v1/probe",
       "method": "POST",
       "sku": "POST /v1/probe",
-      "description": "Endpoint Compliance Probe \u2014 HTTPS URL \u2192 compliance JSON (not offered while locked)",
+      "description": "Endpoint Reachability Probe — HTTPS URL → reachability verdict JSON after x402 settle",
       "mimeType": "application/json",
-      "reference_when_live": {
-        "status": "reference when live; inactive now; do not pay",
-        "price_usdc": "0.10",
-        "price_atomic": "100000",
-        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-        "network": "eip155:8453",
-        "payTo": "0x433bc99866b67b10ed75f24367a9fd36093b8632"
-      },
-      "ttl_seconds": 300,
+      "url": "https://probe.apigrid.ch/v1/probe",
+      "price_usdc": "0.01",
+      "price_atomic": "10000",
+      "amount": "10000",
+      "price_note": "intro price until 2027-01-31 23:59 Zurich",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "network": "eip155:8453",
+      "payTo": "0x433bc99866b67b10ed75f24367a9fd36093b8632",
+      "scheme": "exact",
       "buyer_schema": {
-        "$id": "https://apigrid-ch.github.io/api-grid/schemas/probe-response-rev1.json",
-        "rev": 1,
-        "title": "EndpointComplianceProbeResponse"
+        "$id": "https://apigrid-ch.github.io/api-grid/schemas/probe-response-rev2.json",
+        "rev": 2,
+        "title": "EndpointReachabilityProbeResponse"
       },
       "request": {
         "contentType": "application/json",
         "body": {
-          "targetUrl": "https://\u2026"
+          "targetUrl": "https://…"
         },
-        "unpaid": "While locked (LIVE_FETCH=0): HTTP 503 {\"error\":\"live_fetch_locked\",\"detail\":\"Service locked. No payment accepted.\"}, no PAYMENT-REQUIRED, no accepts. When unlocked: 402 + PAYMENT-REQUIRED (omit PAYMENT-SIGNATURE).",
-        "paid": "While locked: HTTP 503 {\"error\":\"live_fetch_locked\",\"detail\":\"Service locked. No payment accepted.\"}, no settle. Unlocked behaviour not offered; terms published when live."
+        "unpaid": "HTTP 402 + PAYMENT-REQUIRED (omit PAYMENT-SIGNATURE).",
+        "paid": "Retry with PAYMENT-SIGNATURE: HTTP 200 reachability verdict for the same request. If the payment path is unavailable: HTTP 503, no charge. Requests from sanctions-country regions (sanctions-country block, HTTP 451) and payments from sanctioned (OFAC SDN) addresses are refused with HTTP 451."
       },
+      "response_fields": [
+        "pass",
+        "target_status",
+        "truncated",
+        "abort_reason",
+        "verdict_source",
+        "resource",
+        "network",
+        "asset",
+        "payTo",
+        "amount",
+        "settle.txHash",
+        "settle.mode"
+      ],
       "settle": {
-        "mode": "inactive",
+        "mode": "per_call",
         "rail": "eip3009",
-        "note": "Inactive. seller_endpoint TBD; no live seller URL claimed; LIVE_FETCH=0; locked calls return HTTP 503 {\"error\":\"live_fetch_locked\",\"detail\":\"Service locked. No payment accepted.\"} and never settle."
+        "note": "One exact settle per call, buyer to payTo, via the x402 facilitator."
       },
-      "accepts": [],
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "amount": "10000",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x433bc99866b67b10ed75f24367a9fd36093b8632",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "assetTransferMethod": "eip3009",
+            "name": "USD Coin",
+            "version": "2"
+          }
+        }
+      ],
       "payment_required": {
         "x402Version": 2,
-        "accepts": []
-      }
+        "error": "PAYMENT-SIGNATURE header is required",
+        "resource": {
+          "url": "https://probe.apigrid.ch/v1/probe",
+          "description": "Endpoint Reachability Probe",
+          "mimeType": "application/json"
+        },
+        "accepts": [
+          {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "amount": "10000",
+            "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "payTo": "0x433bc99866b67b10ed75f24367a9fd36093b8632",
+            "maxTimeoutSeconds": 300,
+            "extra": {
+              "assetTransferMethod": "eip3009",
+              "name": "USD Coin",
+              "version": "2"
+            }
+          }
+        ]
+      },
+      "intro_until": "2027-01-31T23:59+01:00",
+      "list_price_usdc": "0.10",
+      "list_price_atomic": "100000"
     }
   ],
-  "bot_buy_card": "INACTIVE until seller_endpoint is set. Do not pay payTo; no service is delivered and no refunds.",
+  "bot_buy_card": "POST https://probe.apigrid.ch/v1/probe\nBody: {\"targetUrl\":\"https://…\"}\nUnpaid: 402 + PAYMENT-REQUIRED (omit PAYMENT-SIGNATURE)\nPay exact 0.01 USDC (10000), intro price until 2027-01-31 23:59 Zurich, on Base 8453, scheme exact, asset 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913, payTo 0x433bc99866b67b10ed75f24367a9fd36093b8632\nRetry with PAYMENT-SIGNATURE: 200 reachability verdict\nIf the payment path is unavailable, the probe returns HTTP 503 and no charge is made.",
   "locks": {
     "cap10": "PARKED honor-only",
     "outbound": "CLOSED",
     "sepolia": "CANCELLED",
     "stripe": "FORBIDDEN",
     "secrets_in_pages": "FORBIDDEN",
-    "live_fetch": 0
+    "live_fetch": 1
   },
-  "live_fetch": 0,
-  "accepts": []
+  "live_fetch": 1,
+  "accepts": [
+    {
+      "scheme": "exact",
+      "network": "eip155:8453",
+      "amount": "10000",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x433bc99866b67b10ed75f24367a9fd36093b8632",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+        "assetTransferMethod": "eip3009",
+        "name": "USD Coin",
+        "version": "2"
+      }
+    }
+  ],
+  "restrictions": "Requests from sanctions-country regions (sanctions-country block, HTTP 451) and payments from sanctioned (OFAC SDN) addresses are refused with HTTP 451."
 }
