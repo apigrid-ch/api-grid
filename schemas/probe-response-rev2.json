@@ -1,0 +1,96 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://apigrid-ch.github.io/api-grid/schemas/probe-response-rev2.json",
+  "title": "EndpointReachabilityProbeResponse",
+  "description": "200 response body of POST https://probe.apigrid.ch/v1/probe after settle (rev2.1). Adopted from the CTO tightened proposal with the latency_ms description corrected. Types: target_status integer 0..599 (0 = no HTTP response, abort); verdict_source null when the target answered, else target | policy_redirect | service; amount = atomic USDC units as a decimal string. The verdict is an observation of one GET at call time, not a certification.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "pass",
+    "target_status",
+    "truncated",
+    "abort_reason",
+    "verdict_source",
+    "resource",
+    "network",
+    "asset",
+    "payTo",
+    "amount",
+    "settle"
+  ],
+  "properties": {
+    "pass": {
+      "type": "boolean",
+      "description": "True when the target answered with any HTTP status (no abort_reason)."
+    },
+    "target_status": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 599,
+      "description": "HTTP status the target answered with; 0 when no HTTP response was obtained (abort)."
+    },
+    "latency_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000,
+      "description": "Observation duration: total whole milliseconds the probe spent observing the target (DNS policy check, GET and redirects), 0 when no fetch ran, capped at 10000. Not time-to-first-byte and not a service-level figure. Optional: returned once the P3 latency change is live."
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "abort_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Abort code when the observation was aborted, otherwise null."
+    },
+    "verdict_source": {
+      "enum": [
+        "target",
+        "policy_redirect",
+        "service",
+        null
+      ],
+      "description": "null when the target was fetched and answered (pass true); otherwise which side caused the abort."
+    },
+    "resource": {
+      "type": "string",
+      "const": "/v1/probe"
+    },
+    "network": {
+      "type": "string",
+      "const": "eip155:8453"
+    },
+    "asset": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{40}$",
+      "description": "USDC contract on Base."
+    },
+    "payTo": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{40}$"
+    },
+    "amount": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$",
+      "description": "Atomic USDC units (6 decimals) of the settled offer, as a string."
+    },
+    "settle": {
+      "type": "object",
+      "required": [
+        "txHash",
+        "mode"
+      ],
+      "properties": {
+        "txHash": {
+          "type": "string",
+          "pattern": "^0x[0-9a-fA-F]{64}$"
+        },
+        "mode": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
